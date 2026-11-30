@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuizLeaf Kids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study app, playful like a game show but tidy
+   IDEA a pressed-leaf notebook: every flashcard is a leaf, mastered cards grow leaves on a vine
+   PICTURE the live leaf flashcard and the growing vine progress; quiz answers as big colour tiles
+   COLOUR white / deep night green ground, leaf green leads, sun yellow support, coral accent
+   TYPE Fredoka display + Nunito Sans text
+   LAYOUT top bar with tabs; explore = green band with search + flipping demo card, then subject shelves; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1712);
+--ink:light-dark(#13261b,#e6f2e9);
+--soft:light-dark(#5a6f62,#9db5a5);
+--line:light-dark(#dde8e0,#22382b);
+--panel:light-dark(#f2f8f3,#13231a);
+--leaf:light-dark(#2b9348,#4cc46c);
+--deep:light-dark(#17552e,#0f3a21);
+--sun:#ffcf33;
+--coral:#ef5a3c;
+--sky:#2f7fd8;
+--card:light-dark(#ffffff,#172b20)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;min-height:100%}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700}
+h2{font-size:clamp(24px,3vw,30px);font-weight:600}
+h3{font-size:19px;font-weight:600}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-family:Fredoka,system-ui,sans-serif;font-weight:700;font-size:24px;color:var(--leaf);text-decoration:none;margin-right:auto}
+.logo span{color:var(--ink)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{padding:10px 14px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:800;font-size:15px}
+.tabs a[aria-current=page]{background:var(--leaf);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:16px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:17px;text-decoration:none;color:var(--ink);transition:transform .08s}
+.btn:active{transform:translateY(2px)}
+.btn.go{background:var(--leaf);border-color:var(--leaf);color:#fff;box-shadow:0 4px 0 var(--deep)}
+.btn.sun{background:var(--sun);border-color:var(--sun);color:#2a2000;box-shadow:0 4px 0 #c99a00}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:46px;padding:0 16px;font-size:16px;border-radius:14px}
+.speak{position:absolute;top:14px;right:14px;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--card);display:grid;place-items:center;z-index:2}
+.speak svg{width:24px;height:24px}
+.qcard{position:relative}
+.qcard .speak{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff}
+.leaves{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;white-space:nowrap}
+.set{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.stars{display:flex;gap:8px;margin:6px 0 10px}
+.stars svg{width:clamp(48px,9vw,72px);height:auto}
+.fall{position:fixed;top:-30px;width:22px;height:22px;pointer-events:none;z-index:60;animation:fall 1.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+@media(prefers-reduced-motion:reduce){.fall{display:none}}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.hero{background:var(--deep);color:#eafbef}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center;padding-block:clamp(28px,4vw,56px)}
+.hero p{color:#cfe9d6;max-width:46ch;margin:12px 0 20px}
+.search{display:flex;gap:8px;flex-wrap:wrap}
+.search input{flex:1 1 220px;min-height:48px;border-radius:14px;border:2px solid transparent;background:#fff;color:#13261b;padding:0 16px;font-size:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{border:2px solid color-mix(in srgb,currentColor 30%,transparent);background:transparent;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#2a2000}
+.stack{position:relative;height:300px;perspective:1200px}
+.stack .ghostcard{position:absolute;inset:18px 34px 0 0;border-radius:36px 8px 36px 8px;background:#2b9348;transform:rotate(-5deg)}
+.stack .ghostcard.b{background:var(--sun);transform:rotate(4deg);inset:10px 10px 8px 26px}
+.leafcard{position:absolute;inset:0 20px 18px 12px;cursor:pointer;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.3,1)}
+.leafcard.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:36px 8px 36px 8px;background:var(--card);color:var(--ink);display:flex;flex-direction:column;justify-content:center;padding:28px 32px;box-shadow:0 10px 0 color-mix(in srgb,var(--deep) 60%,transparent);overflow:auto}
+.face.back{transform:rotateY(180deg);background:light-dark(#eaf7ee,#1d3a28)}
+.face .tag{font-size:13px;font-weight:800;color:var(--leaf);margin-bottom:8px}
+.face .txt{font-family:Fredoka,system-ui,sans-serif;font-weight:600;font-size:clamp(20px,2.6vw,28px);line-height:1.2;overflow-wrap:anywhere}
+.face .vein{position:absolute;right:14px;bottom:12px;width:54px;height:54px;opacity:.5;pointer-events:none}
+.face .hint{position:absolute;left:32px;bottom:14px;font-size:13px;color:var(--soft)}
+main{padding-bottom:64px}
+.sec{padding-top:36px}
+.sechead{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sechead p{margin:4px 0 0;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.deck{position:relative;border:2px solid var(--line);border-radius:26px 6px 26px 6px;background:var(--card);padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.deck::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;background:var(--c,var(--leaf))}
+.deck .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--soft);font-weight:700}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--c,var(--leaf)) 18%,transparent);color:var(--ink);font-weight:800;font-size:13px}
+.deck .row{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.deck .row .btn{flex:1 1 auto}
+.meter{height:8px;border-radius:9px;background:var(--panel);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--leaf);border-radius:9px}
+.empty{border:2px dashed var(--line);border-radius:24px;padding:28px;text-align:center;color:var(--soft)}
+.folder{margin-top:28px}
+.folder h3{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.folder h3 .dot{width:14px;height:14px;border-radius:4px 0 4px 0;background:var(--c)}
+/* import */
+.imp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.drop{border:3px dashed var(--leaf);border-radius:28px 8px 28px 8px;padding:28px;text-align:center;background:var(--panel);display:flex;flex-direction:column;align-items:center;gap:10px}
+.drop.over{background:color-mix(in srgb,var(--leaf) 20%,var(--panel))}
+.drop svg{width:64px;height:64px}
+textarea{width:100%;min-height:220px;border-radius:16px;border:2px solid var(--line);background:var(--card);padding:14px;font-size:15px;font-family:ui-monospace,Menlo,monospace;resize:vertical}
+label.lbl{display:block;font-weight:800;margin:16px 0 6px}
+.prev{border:2px solid var(--line);border-radius:20px;padding:16px;background:var(--card);margin-top:12px}
+.prev .ph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.prev input.t{flex:1 1 200px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-weight:800;font-size:16px}
+.prev select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.prev ol{margin:12px 0 0;padding-left:22px;max-height:220px;overflow:auto;font-size:15px}
+.prev li{padding:3px 0}
+.prev li b{font-weight:800}
+.prev li small{color:var(--soft)}
+.note{font-size:14px;color:var(--soft)}
+.msg{padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--sun) 30%,transparent);font-weight:700;margin-top:12px}
+details{border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin-top:16px;background:var(--panel)}
+summary{font-weight:800;cursor:pointer}
+pre{overflow-x:auto;background:var(--card);border-radius:10px;padding:10px;font-size:13px}
+/* study */
+.studytop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:24px}
+.studytop h2{margin-right:auto}
+.vine{height:56px;margin:18px 0 8px;position:relative}
+.vine svg{position:absolute;inset:0;width:100%;height:100%}
+.fcwrap{position:relative;height:min(52vh,380px);min-height:260px;perspective:1400px;max-width:760px;margin:0 auto}
+.fcwrap .leafcard{inset:0}
+.fcwrap .face .txt{font-size:clamp(22px,3.4vw,36px)}
+.ctrl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.ctrl .btn{min-width:120px}
+.count{text-align:center;color:var(--soft);font-weight:800;margin-top:12px}
+/* quiz */
+.qbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:20px}
+.qbar .stat{font-weight:800;background:var(--panel);border-radius:12px;padding:8px 14px;white-space:nowrap}
+.timer{height:12px;border-radius:9px;background:var(--panel);overflow:hidden;margin:14px 0}
+.timer i{display:block;height:100%;background:var(--leaf);transition:width .2s linear}
+.qcard{background:var(--deep);color:#f1fbf3;border-radius:36px 8px 36px 8px;padding:clamp(24px,4vw,44px);min-height:180px;display:flex;align-items:center;justify-content:center;text-align:center}
+.qcard .txt{font-family:Fredoka,system-ui,sans-serif;font-weight:600;font-size:clamp(22px,3.4vw,36px);line-height:1.2;overflow-wrap:anywhere}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.ans button{min-height:110px;border:0;border-radius:22px;color:#fff;font-weight:800;font-size:clamp(20px,2.6vw,26px);padding:14px 18px;text-align:left;display:flex;gap:12px;align-items:center;box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .08s,opacity .2s;overflow-wrap:anywhere}
+.ans button:active{transform:translateY(3px)}
+.ans button kbd{flex:none;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.25);display:grid;place-items:center;font:800 15px "Nunito Sans",system-ui,sans-serif}
+.ans .c0{background:#2b9348}.ans .c1{background:#e09200}.ans .c2{background:#e0472a}.ans .c3{background:#2f7fd8}
+.ans button.dim{opacity:.35}
+.ans button.right{outline:5px solid var(--sun);outline-offset:2px;opacity:1}
+.feedback{text-align:center;font-family:Fredoka,system-ui,sans-serif;font-size:24px;font-weight:600;min-height:40px;margin-top:16px}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;padding-top:28px;align-items:start}
+.big{font-family:Fredoka,system-ui,sans-serif;font-weight:700;font-size:clamp(56px,9vw,96px);line-height:1;color:var(--leaf)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:16px 0}
+.figs div{background:var(--panel);border-radius:14px;padding:10px 14px}
+.figs b{display:block;font-family:Fredoka,system-ui,sans-serif;font-size:24px;overflow-wrap:anywhere}
+.figs span{font-size:13px;color:var(--soft);font-weight:700}
+.review li{padding:8px 0;border-bottom:1px solid var(--line)}
+.review .x{color:var(--coral);font-weight:800}
+.review .ok{color:var(--leaf);font-weight:800}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:800;z-index:50;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--line);padding:20px 0;color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:820px){.hero .wrap,.imp,.res{grid-template-columns:minmax(0,1fr)}.stack{height:250px}}
+@media(max-width:520px){.ans{grid-template-columns:minmax(0,1fr)}.ans button{min-height:76px}.tabs a{padding:8px 10px}.logo{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.leafcard{transition:none}.timer i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#explore"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 28C4 12 14 4 28 4c0 14-8 24-24 24z" fill="#2b9348"/><path d="M4 28L22 10M10 22h7M14 18v-6" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/></svg>Quiz<span>Leaf</span></a>
+  <nav class="tabs" aria-label="Main">
+    <a href="#explore" data-v="explore">Play</a>
+    <a href="#library" data-v="library">My cards</a>
+    <a href="#import" data-v="import">Add cards</a>
+  </nav>
+  <span class="leaves" id="leafCount" title="Cards you know"></span>
+</div></header>
+
+<main>
+<!-- EXPLORE -->
+<section id="v-explore">
+  <div class="hero"><div class="wrap">
+    <div>
+      <h1>Pick a game and grow your leaves!</h1>
+      <p>Flip the cards to learn, then play a quiz. Every card you know grows a leaf.</p>
+      <form class="search" id="sform"><input id="q" type="search" placeholder="Find a game, like animals" aria-label="Find a game"></form>
+      <div class="chips" id="subjChips" role="group" aria-label="Pick a subject"></div>
+      <div class="set">
+        <button class="chip" id="tTimer" aria-pressed="false"></button>
+        <button class="chip" id="tVoice" aria-pressed="true"></button>
+      </div>
+    </div>
+    <div class="stack" aria-label="Sample flashcard">
+      <div class="ghostcard"></div><div class="ghostcard b"></div>
+      <div class="leafcard" id="demo" tabindex="0" role="button" aria-label="Flip sample card">
+        <div class="face front"><div class="tag" id="demoTag"></div><div class="txt" id="demoQ"></div><div class="hint">Tap to flip</div><svg class="vein" viewBox="0 0 40 40"><path d="M4 36C4 16 16 4 36 4c0 20-12 32-32 32z" fill="none" stroke="#2b9348" stroke-width="2"/><path d="M4 36L30 10M12 28h8M18 22v-8" stroke="#2b9348" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <div class="face back"><div class="tag">Answer</div><div class="txt" id="demoA"></div><div class="hint">Tap for another</div></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="wrap">
+    <div class="sec">
+      <div class="sechead"><div><h2>Games to play</h2><p id="exCount"></p></div></div>
+      <div class="grid" id="exGrid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIBRARY -->
+<section id="v-library" hidden><div class="wrap">
+  <div class="sec sechead"><div><h2>My cards</h2><p>Cards added just for you, sorted by subject.</p></div><a class="btn go" href="#import">Add more</a></div>
+  <div id="libBody"></div>
+</div></section>
+
+<!-- IMPORT -->
+<section id="v-import" hidden><div class="wrap">
+  <div class="sec"><h2>Add cards</h2><p class="note">For grown-ups: add her spelling list, homework questions or a quiz from school. Drop files or paste text. Multiple-choice quizzes, Q/A lists, term–definition lists, CSV and JSON all work. Headings split one file into several decks, and each deck is filed by subject.</p></div>
+  <div class="imp">
+    <div>
+      <div class="drop" id="drop">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 56C8 26 26 8 56 8c0 30-18 48-48 48z" fill="#2b9348"/><path d="M32 42V22m-8 8l8-8 8 8" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <b>Drop .txt, .csv, .json or .md files here</b>
+        <span class="note">or</span>
+        <label class="btn go" for="file">Choose files</label>
+        <input id="file" type="file" multiple accept=".txt,.csv,.tsv,.json,.md,text/*,application/json" hidden>
+      </div>
+      <label class="lbl" for="paste">Or paste your questions</label>
+      <textarea id="paste" placeholder="# Biology&#10;1. What organelle makes energy?&#10;A) Nucleus&#10;B) Mitochondria&#10;Answer: B"></textarea>
+      <div class="ctrl" style="justify-content:flex-start;margin-top:12px">
+        <button class="btn go" id="parseBtn">Sort into flashcards</button>
+        <button class="btn ghost" id="exBtn">Fill an example</button>
+      </div>
+      <details><summary>Formats QuizLeaf understands</summary>
+<pre>## Section heading → its own deck
+1. Question text
+A) choice   B) choice ...
+Answer: B          (or put * after the right choice)
+
+Q: question
+A: answer
+
+term - definition   term: definition   term = definition
+term,definition (CSV)   term[tab]definition
+
+JSON: [{"question":"..","answer":"..","choices":[..]}]
+      or {"title":"..","cards":[..]}</pre>
+      </details>
+    </div>
+    <div>
+      <h3>Sorted decks</h3>
+      <div id="prevBody"><div class="empty">Nothing sorted yet. Your decks will appear here before you save them.</div></div>
+      <div class="ctrl" style="justify-content:flex-start" id="saveRow" hidden>
+        <button class="btn go" id="saveBtn">Save to My cards</button>
+        <button class="btn ghost" id="clearBtn">Clear</button>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- FLASHCARDS -->
+<section id="v-cards" hidden><div class="wrap">
+  <div class="studytop"><h2 id="fcTitle"></h2>
+    <button class="btn sm" id="fcShuffle">Shuffle</button>
+    <button class="btn sm" id="fcToQuiz">Quiz me</button>
+    <button class="btn sm ghost" id="fcBack">Close</button></div>
+  <div class="vine" aria-hidden="true"><svg id="vine"></svg></div>
+  <div class="fcwrap">
+    <div class="leafcard" id="fc" tabindex="0" role="button" aria-label="Flip card">
+      <div class="face front"><button class="speak" data-say="fcQ" aria-label="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg></button><div class="tag" id="fcTag">Question</div><div class="txt" id="fcQ"></div><div class="hint">Tap the card to see the answer</div><svg class="vein" viewBox="0 0 40 40"><path d="M4 36C4 16 16 4 36 4c0 20-12 32-32 32z" fill="none" stroke="#2b9348" stroke-width="2"/><path d="M4 36L30 10M12 28h8M18 22v-8" stroke="#2b9348" stroke-width="2" stroke-linecap="round"/></svg></div>
+      <div class="face back"><button class="speak" data-say="fcA" aria-label="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg></button><div class="tag">Answer</div><div class="txt" id="fcA"></div><div class="hint">Did you know it?</div></div>
+    </div>
+  </div>
+  <div class="count" id="fcCount"></div>
+  <div class="ctrl">
+    <button class="btn" id="fcPrev">Back</button>
+    <button class="btn" id="fcNo" style="border-color:var(--coral)">Practice again</button>
+    <button class="btn go" id="fcYes">I knew it!</button>
+  </div>
+</div></section>
+
+<!-- QUIZ -->
+<section id="v-quiz" hidden><div class="wrap">
+  <div class="qbar"><h3 id="qzTitle" style="margin-right:auto"></h3>
+    <span class="stat" id="qzNum"></span><span class="stat" id="qzPts"></span><span class="stat" id="qzStreak"></span>
+    <button class="btn sm ghost" id="qzQuit">Quit</button></div>
+  <div class="timer"><i id="qzTime"></i></div>
+  <div class="qcard"><button class="speak" id="qzSay" aria-label="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg></button><div class="txt" id="qzQ"></div></div>
+  <div class="ans" id="qzAns"></div>
+  <div class="feedback" id="qzFb" aria-live="polite"></div>
+</div></section>
+
+<!-- RESULTS -->
+<section id="v-results" hidden><div class="wrap">
+  <div class="res">
+    <div>
+      <h2 id="rsTitle"></h2>
+      <div class="stars" id="rsStars" aria-hidden="true"></div>
+      <div class="big" id="rsPct"></div>
+      <div class="figs" id="rsFigs"></div>
+      <div class="ctrl" style="justify-content:flex-start">
+        <button class="btn go" id="rsAgain">Play again</button>
+        <button class="btn sun" id="rsMissed">Practice the tricky ones</button>
+        <button class="btn ghost" id="rsHome">Done</button>
+      </div>
+    </div>
+    <div><h3>Review</h3><ol class="review" id="rsList"></ol></div>
+  </div>
+</div></section>
+</main>
+<footer class="foot"><div class="wrap">QuizLeaf Kids · games for grades 1–3. Cards and leaves save in this browser on this device.</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/*PARSER*/
+const SUBJECTS={
+  Science:{c:"#2b9348",k:["cell","atom","molecule","photosynth","energy","element","biology","chemistry","physics","dna","organ","force","gravity","planet","plant","leaf","protein","acid","electron","species","chloro","xylem","phloem","gas","mass","velocity","enzyme","ecosystem","symbol for"]},
+  Math:{c:"#2f7fd8",k:["equation","algebra","angle","triangle","fraction","derivative","integral","prime","sum","percent","%","×","÷","sqrt","√","decimal","area","circle","solve","x =","multiply","divide","geometry","π"]},
+  Language:{c:"#e09200",k:["translate","spanish","french","german","verb","noun","adjective","vocabulary","grammar","word for","in spanish","in french","means","hola","gracias","conjugat","tense","synonym","antonym"]},
+  History:{c:"#9a5b2f",k:["war","empire","revolution","century","president","king","queen","treaty","ancient","dynasty","emperor","battle","independence","civilization","wall","signed","theses","medieval"]},
+  Geography:{c:"#0f8b8d",k:["capital","country","river","mountain","continent","ocean","city","desert","island","border","population","lake","map","latitude"]},
+  Technology:{c:"#7048c6",k:["computer","code","html","css","javascript","algorithm","network","cpu","software","python","function","variable","git","http","database","binary","array","keyword","programming","server"]},
+  General:{c:"#5a6f62",k:[]}
+};
+function classify(title,cards){
+  const score={};
+  const add=(text,w)=>{const t=" "+String(text).toLowerCase()+" ";for(const s in SUBJECTS){for(const k of SUBJECTS[s].k){if(t.includes(k))score[s]=(score[s]||0)+w}}};
+  add(title,4);
+  for(const c of cards){add(c.q,1);add(c.a,1)}
+  let best="General",bv=0;
+  for(const s in score){if(score[s]>bv){bv=score[s];best=s}}
+  return bv>=2?best:"General";
+}
+const OPT=/^\s*[\(\[]?([A-Ha-h])[\)\]\.:]\s+(.+)$/;
+const ANS=/^\s*(?:answer|ans|correct(?:\s+answer)?|key)\s*[:\-=.]\s*(.+)$/i;
+const NUMQ=/^\s*(?:Q(?:uestion)?\s*)?(\d+)\s*[\.\):]\s*(.+)$/i;
+const QPRE=/^\s*Q(?:uestion)?\s*\d*\s*[:.)]\s*(.+)$/i;
+const APRE=/^\s*A(?:nswer)?\s*\d*\s*[:]\s*(.*)$/i;
+const HEAD=/^\s*(?:#{1,4}\s+(.+?)\s*#*\s*$|\[(.+)\]\s*$|(?:topic|set|deck|section|chapter|unit)\s*[:\-]\s*(.+)$)/i;
+function stripMark(s){
+  let m=false;let t=s.trim();
+  if(/^\*\s*/.test(t)){m=true;t=t.replace(/^\*\s*/,"")}
+  if(/\s*\*$/.test(t)){m=true;t=t.replace(/\s*\*$/,"")}
+  if(/\s*\((?:correct|answer|✓)\)$/i.test(t)||/\s*✓$/.test(t)){m=true;t=t.replace(/\s*(\((?:correct|answer|✓)\)|✓)$/i,"")}
+  return {t:t.trim(),m};
+}
+function splitPair(line){
+  const seps=["\t"," | "," — "," – "," - "," = "," :: ",": "," ; "];
+  for(const s of seps){const i=line.indexOf(s);if(i>0&&i<line.length-s.length){const a=line.slice(0,i).trim(),b=line.slice(i+s.length).trim();if(a&&b)return [a,b]}}
+  return null;
+}
+function csvRows(text){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;
+    else if(ch==','){row.push(f);f=""}
+    else if(ch=='\n'){row.push(f);rows.push(row);row=[];f=""}
+    else if(ch!='\r')f+=ch}
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function resolveCorrect(choices,ansText){
+  if(ansText==null)return -1;
+  const a=String(ansText).trim().replace(/^\(?([A-Ha-h])[\)\.]?\s*$/,"$1");
+  if(/^[A-Ha-h]$/.test(a)){const i=a.toUpperCase().charCodeAt(0)-65;if(i<choices.length)return i}
+  if(/^\d+$/.test(a)){const n=+a;if(n>=1&&n<=choices.length)return n-1}
+  const lm=a.match(/^\(?([A-Ha-h])[\)\.:]\s+(.+)$/);if(lm){const i=lm[1].toUpperCase().charCodeAt(0)-65;if(i<choices.length)return i}
+  const low=a.toLowerCase();return choices.findIndex(c=>c.toLowerCase()==low);
+}
+function mkCard(q,a,choices){
+  q=String(q||"").trim();a=String(a||"").trim();
+  if(!q||!a)return null;
+  const c={q,a};
+  if(choices&&choices.length>=2){const ch=choices.map(x=>String(x).trim()).filter(Boolean);if(!ch.includes(a))ch.push(a);c.choices=ch.slice(0,6)}
+  return c;
+}
+function fromJSON(data,name){
+  const decks=[];
+  const cardOf=o=>{
+    if(Array.isArray(o))return mkCard(o[0],o[1],o.length>2?o.slice(1):null);
+    if(!o||typeof o!="object")return null;
+    const q=o.question??o.q??o.term??o.front??o.prompt??o.word;
+    let ch=o.choices??o.options??o.answers??o.alternatives;
+    if(ch&&!Array.isArray(ch))ch=Object.values(ch);
+    let a=o.answer??o.a??o.definition??o.back??o.meaning??o.correct_answer;
+    if(ch&&Array.isArray(ch)){const key=o.correct??o.correctIndex??o.correct_index??o.answer;
+      if(typeof key=="number"&&ch[key]!=null)a=ch[key];
+      else if(key!=null){const i=resolveCorrect(ch.map(String),key);if(i>=0)a=ch[i]}}
+    return mkCard(q,a,ch);
+  };
+  const deckOf=(o,t)=>{const arr=o.cards??o.questions??o.items??o.flashcards??o.quiz;return {title:o.title??o.name??o.topic??t,cards:(arr||[]).map(cardOf).filter(Boolean)}};
+  if(Array.isArray(data)){
+    if(data.length&&data.every(x=>x&&typeof x=="object"&&!Array.isArray(x)&&(x.cards||x.questions)))data.forEach((d,i)=>decks.push(deckOf(d,name+" "+(i+1))));
+    else decks.push({title:name,cards:data.map(cardOf).filter(Boolean)});
+  }else if(data&&typeof data=="object"){
+    if(data.decks||data.sets)(data.decks||data.sets).forEach((d,i)=>decks.push(deckOf(d,name+" "+(i+1))));
+    else decks.push(deckOf(data,name));
+  }
+  return decks;
+}
+function parseSection(lines,report){
+  const cards=[];let i=0;
+  const blank=s=>!s.trim();
+  while(i<lines.length){
+    let L=lines[i];
+    if(blank(L)){i++;continue}
+    // Q: / A: pairs
+    const qp=L.match(QPRE);
+    if(qp&&!NUMQ.test(L)||qp&&/^\s*Q/i.test(L)){
+      let q=qp[1],a=null,ch=[],marked=-1;i++;
+      while(i<lines.length&&!APRE.test(lines[i])&&!ANS.test(lines[i])&&!QPRE.test(lines[i])){
+        const o=lines[i].match(OPT);
+        if(o){const s=stripMark(o[2]);if(s.m)marked=ch.length;ch.push(s.t)}
+        else if(!blank(lines[i])&&!ch.length)q+=" "+lines[i].trim();
+        i++}
+      if(i<lines.length&&(APRE.test(lines[i])||ANS.test(lines[i]))){
+        a=(lines[i].match(APRE)||lines[i].match(ANS))[1];i++;
+        while(i<lines.length&&!blank(lines[i])&&!QPRE.test(lines[i])&&!NUMQ.test(lines[i])&&!HEAD.test(lines[i])){a+=" "+lines[i].trim();i++}
+      }
+      if(ch.length){const k=marked>=0?marked:resolveCorrect(ch,a);if(k>=0)a=ch[k]}
+      const c=mkCard(q,a,ch.length?ch:null);if(c)cards.push(c);else report.skipped++;
+      continue;
+    }
+    // numbered or plain question followed by options
+    const nm=L.match(NUMQ);
+    let j=i+1;while(j<lines.length&&blank(lines[j]))j++;
+    const nextOpt=j<lines.length&&OPT.test(lines[j]);
+    const nextAns=j<lines.length&&ANS.test(lines[j]);
+    if(nextOpt||(nm&&nextAns)){
+      let q=nm?nm[2]:L.trim();
+      // inline options on the question line: "Q ... A) x B) y"
+      const ch=[];let marked=-1,a=null;i=j;
+      while(i<lines.length&&(OPT.test(lines[i])||blank(lines[i]))){
+        if(!blank(lines[i])){
+          const parts=lines[i].split(/\s{2,}(?=[\(\[]?[A-Ha-h][\)\]\.:]\s)/);
+          for(const p of parts){const o=p.match(OPT);if(o){const s=stripMark(o[2]);if(s.m)marked=ch.length;ch.push(s.t)}}
+        }
+        i++;
+        if(i<lines.length&&ANS.test(lines[i]))break;
+        if(i<lines.length&&blank(lines[i-1])&&!OPT.test(lines[i]))break;
+      }
+      while(i<lines.length&&blank(lines[i]))i++;
+      if(i<lines.length&&ANS.test(lines[i])){a=lines[i].match(ANS)[1];i++}
+      if(ch.length){const k=marked>=0?marked:resolveCorrect(ch,a);a=k>=0?ch[k]:null}
+      const c=mkCard(q,a,ch.length?ch:null);if(c)cards.push(c);else report.skipped++;
+      continue;
+    }
+    const raw=nm?nm[2]:L.trim();
+    const p=splitPair(raw)||splitPair(L.trim());
+    if(p){const c=mkCard(p[0],p[1]);if(c)cards.push(c);i++;continue}
+    // two-line block: question line, answer line
+    if(i+1<lines.length&&!blank(lines[i+1])&&(i+2>=lines.length||blank(lines[i+2]))){
+      const c=mkCard(raw,lines[i+1].trim());if(c)cards.push(c);i+=2;continue}
+    report.skipped++;i++;
+  }
+  return cards;
+}
+function parseText(text,name){
+  const report={skipped:0,format:""};
+  text=String(text).replace(/^﻿/,"");
+  const t=text.trim();
+  if(!t)return {decks:[],report};
+  if(/^[\[{]/.test(t)){try{report.format="JSON";return {decks:fromJSON(JSON.parse(t),name),report}}catch(e){}}
+  const isCSV=/\.(csv|tsv)$/i.test(name)||(!/^\s*(?:#|\d+[.)]|Q\s*\d*[:.)])/im.test(t)&&t.split("\n").filter(x=>x.trim()).every(x=>x.includes(",")||x.includes("\t")));
+  if(isCSV){
+    report.format="CSV";
+    const tsv=/\.tsv$/i.test(name)||(t.includes("\t")&&!t.split("\n")[0].includes(","));
+    const rows=tsv?t.split(/\r?\n/).filter(x=>x.trim()).map(r=>r.split("\t")):csvRows(t);
+    let qi=0,ai=1,ci=[],ki=-1,start=0;
+    const h=rows[0].map(x=>x.trim().toLowerCase());
+    if(h.some(x=>/^(question|term|front|q|prompt|word)$/.test(x))){
+      start=1;qi=h.findIndex(x=>/^(question|term|front|q|prompt|word)$/.test(x));
+      ai=h.findIndex(x=>/^(answer|definition|back|a|meaning|correct answer)$/.test(x));
+      ci=h.map((x,i)=>/^(choice|option|wrong|distractor|[a-h])\s*\d*$/.test(x)?i:-1).filter(i=>i>=0);
+      ki=h.findIndex(x=>/^(correct|key)$/.test(x));
+    }
+    const cards=[];
+    for(const r of rows.slice(start)){
+      const ch=ci.map(i=>r[i]).filter(x=>x&&x.trim());
+      let a=ai>=0?r[ai]:null;
+      if(ki>=0&&ch.length){const k=resolveCorrect(ch,r[ki]);if(k>=0)a=ch[k]}
+      if(!h.some(x=>/answer|definition|back|correct/.test(x))&&r.length>2&&start===0){ch.push(...r.slice(2).filter(x=>x.trim()))}
+      const c=mkCard(r[qi],a,ch.length?ch:null);if(c)cards.push(c);else report.skipped++;
+    }
+    return {decks:[{title:name,cards}],report};
+  }
+  report.format="Text";
+  const lines=text.split(/\r?\n/);
+  const secs=[];let cur={title:name,lines:[]};
+  for(const L of lines){const m=L.match(HEAD);if(m){if(cur.lines.some(x=>x.trim()))secs.push(cur);cur={title:(m[1]||m[2]||m[3]).trim(),lines:[]}}else cur.lines.push(L)}
+  if(cur.lines.some(x=>x.trim()))secs.push(cur);
+  const decks=secs.map(s=>({title:s.title,cards:parseSection(s.lines,report)})).filter(d=>d.cards.length);
+  return {decks,report};
+}
+function organize(decks){
+  const out=[];
+  for(const d of decks){
+    const seen=new Set();
+    const cards=d.cards.filter(c=>{const k=c.q.toLowerCase().replace(/\s+/g," ");if(seen.has(k))return false;seen.add(k);return true});
+    if(!cards.length)continue;
+    const title=String(d.title||"Untitled").replace(/\.(txt|csv|tsv|json|md)$/i,"").replace(/[_-]+/g," ").trim()||"Untitled";
+    const subject=classify(title,cards);
+    const size=30;
+    if(cards.length>size+5){const n=Math.ceil(cards.length/size);for(let p=0;p<n;p++)out.push({title:title+" · part "+(p+1),subject,cards:cards.slice(p*size,(p+1)*size)})}
+    else out.push({title,subject,cards});
+  }
+  return out;
+}
+/*END PARSER*/
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const toastEl=$("#toast");let tt;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove("on"),2600)};
+
+// ---------- pre-made sets: [question, answer, wrong, wrong, wrong]
+const RAW=[
+ ["Adding to 20","Math","Grades 1–2",[
+  ["3 + 4 =","7","6","8","5"],["5 + 5 =","10","9","11","12"],["8 + 6 =","14","13","15","12"],
+  ["9 + 7 =","16","15","17","14"],["12 + 5 =","17","16","18","15"],["6 + 6 =","12","11","13","10"],
+  ["10 + 8 =","18","17","19","16"],["7 + 8 =","15","14","16","13"],["4 + 9 =","13","12","14","11"],["11 + 9 =","20","19","21","18"]]],
+ ["Taking away","Math","Grades 1–2",[
+  ["10 − 3 =","7","6","8","13"],["15 − 5 =","10","9","11","20"],["12 − 4 =","8","7","9","6"],
+  ["9 − 6 =","3","2","4","5"],["18 − 9 =","9","8","10","7"],["14 − 7 =","7","6","8","5"],
+  ["20 − 10 =","10","5","15","30"],["13 − 8 =","5","4","6","7"],["16 − 9 =","7","6","8","9"],["11 − 2 =","9","8","10","13"]]],
+ ["Times tables 2, 5, 10","Math","Grades 2–3",[
+  ["2 × 3 =","6","5","8","9"],["5 × 4 =","20","15","25","9"],["10 × 6 =","60","16","600","66"],
+  ["2 × 8 =","16","10","14","18"],["5 × 7 =","35","30","40","12"],["10 × 9 =","90","19","99","80"],
+  ["2 × 9 =","18","11","16","20"],["5 × 5 =","25","10","20","30"],["10 × 10 =","100","20","1000","110"],["5 × 2 =","10","7","12","15"]]],
+ ["Spelling stars","Language","Grades 2–3",[
+  ["Pick the right spelling: the day after today","tomorrow","tommorow","tomorow","tommorrow"],
+  ["Pick the right spelling: for the reason that","because","becuase","becaus","beacuse"],
+  ["Pick the right spelling: someone you like to play with","friend","freind","frend","friand"],
+  ["Pick the right spelling: where you go to learn","school","shcool","skool","schol"],
+  ["Pick the right spelling: \"She ___ hello.\"","said","sed","siad","sayd"],
+  ["Pick the right spelling: lots of persons","people","peeple","poeple","pepole"],
+  ["Pick the right spelling: a dog, cat or bird","animal","aminal","animul","anamal"],
+  ["Pick the right spelling: very pretty","beautiful","beautifull","beutiful","beatiful"],
+  ["Pick the right spelling: the day after Tuesday","Wednesday","Wensday","Wednsday","Wendesday"],
+  ["Pick the right spelling: one more time","again","agian","agen","aggain"]]],
+ ["Opposites","Language","Grades 1–2",[
+  ["Opposite of hot","cold","warm","sunny","big"],["Opposite of big","small","tall","huge","long"],
+  ["Opposite of up","down","over","top","high"],["Opposite of happy","sad","glad","silly","sleepy"],
+  ["Opposite of fast","slow","quick","far","late"],["Opposite of day","night","noon","sun","morning"],
+  ["Opposite of open","closed","wide","empty","off"],["Opposite of full","empty","heavy","whole","more"],
+  ["Opposite of wet","dry","cold","clean","soft"],["Opposite of loud","quiet","noisy","high","fast"]]],
+ ["Amazing animals","Science","Grades 1–3",[
+  ["A baby dog is called a","puppy","kitten","calf","cub"],["A baby cat is called a","kitten","puppy","foal","chick"],
+  ["A baby cow is called a","calf","foal","kid","lamb"],["A baby horse is called a","foal","calf","cub","piglet"],
+  ["A baby sheep is called a","lamb","kid","calf","foal"],["A baby frog is called a","tadpole","chick","cub","kitten"],
+  ["Which animal lays eggs?","chicken","dog","cow","cat"],["The fastest animal on land","cheetah","lion","horse","rabbit"],
+  ["How many legs does an insect have?","6","4","8","10"],["How many legs does a spider have?","8","6","4","10"]]],
+ ["Shapes","Math","Grades 1–2",[
+  ["How many sides does a triangle have?","3","4","5","6"],["How many sides does a square have?","4","3","5","6"],
+  ["How many sides does a pentagon have?","5","4","6","8"],["How many sides does a hexagon have?","6","5","8","4"],
+  ["How many sides does an octagon have?","8","6","10","7"],["How many corners does a circle have?","0","1","2","4"],
+  ["A ball is shaped like a","sphere","cube","cone","cylinder"],["A dice is shaped like a","cube","sphere","cone","pyramid"],
+  ["An ice cream cone is shaped like a","cone","cube","sphere","cylinder"],["A can of soup is shaped like a","cylinder","cone","cube","sphere"]]],
+ ["Telling time","Math","Grades 1–3",[
+  ["Half past 3","3:30","3:00","3:15","2:30"],["Quarter past 7","7:15","7:45","6:15","7:25"],
+  ["Quarter to 9","8:45","9:45","9:15","8:15"],["Five o'clock","5:00","5:30","12:05","5:05"],
+  ["How many minutes are in an hour?","60","100","30","24"],["How many hours are in a day?","24","12","60","7"],
+  ["How many days are in a week?","7","5","10","12"],["How many months are in a year?","12","10","7","52"],
+  ["Half past 10","10:30","10:00","11:30","10:15"]]],
+ ["Our world","Science","Grades 2–3",[
+  ["The planet we live on","Earth","Mars","Venus","Moon"],["The star closest to Earth","Sun","Moon","North Star","Mars"],
+  ["The biggest planet","Jupiter","Earth","Saturn","Mars"],["How many planets go around the Sun?","8","9","7","10"],
+  ["Frozen water is called","ice","steam","rain","snowman"],["Steam is a","gas","solid","liquid","rock"],
+  ["The part of a plant that drinks water from the soil","roots","leaves","flower","stem"],
+  ["How many continents are there?","7","5","6","9"],["The biggest ocean","Pacific","Atlantic","Indian","Arctic"],
+  ["The coldest continent, where penguins live","Antarctica","Asia","Africa","Europe"]]]
+];
+const PREMADE=RAW.map(([title,subject,grade,rows],i)=>({id:"kid"+i,title,subject,grade,pre:true,cards:rows.map(r=>({q:r[0],a:r[1],choices:r.slice(1)}))}));
+
+// ---------- storage: account db when available, browser storage as backup
+let lib={decks:[],progress:{},updated:0};
+try{const s=localStorage.getItem("quizleaf.kids");if(s)lib=Object.assign(lib,JSON.parse(s))}catch(e){}
+lib.settings=Object.assign({timer:0,voice:true},lib.settings||{});
+function speak(t){
+  try{if(!("speechSynthesis" in window)||!t)return;speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(String(t).replace(/−/g," minus ").replace(/×/g," times ").replace(/_+/g," blank "));
+    u.rate=.85;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}
+}
+const LEAFSVG='<svg viewBox="0 0 24 24"><path d="M3 21C3 9 10 3 21 3c0 11-6 18-18 18z" fill="COL"/><path d="M3 21L16 8" stroke="#fff" stroke-width="1.6"/></svg>';
+function celebrate(){
+  try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch(e){}
+  const cols=["#2b9348","#4cc46c","#ffcf33","#7bd389"];
+  for(let i=0;i<16;i++){const d=document.createElement("div");d.className="fall";d.style.left=(Math.random()*96)+"vw";d.style.animationDelay=(Math.random()*.35)+"s";d.innerHTML=LEAFSVG.replace("COL",cols[i%4]);document.body.appendChild(d);setTimeout(()=>d.remove(),2000)}
+}
+const STAR=on=>`<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${on?"#ffcf33":"none"}" stroke="${on?"#d9a400":"var(--line)"}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+let remote=null,saveT;
+function persist(){
+  lib.updated=Date.now();
+  try{localStorage.setItem("quizleaf.kids",JSON.stringify(lib))}catch(e){}
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{if(remote)Promise.resolve(remote.set({json:JSON.stringify(lib),updated:lib.updated})).catch(()=>{})},900);
+}
+(async()=>{try{
+  const c=window.claude;if(!c||!c.use)return;
+  const [db,user]=await Promise.all([c.use("db"),c.use("user")]);
+  if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  const ref=db.collection("data/users/"+id).doc("library");
+  const r=await ref.get();
+  const v=r&&typeof r.data=="function"?r.data():(r&&r.data&&typeof r.data=="object"?r.data:r);
+  remote=ref;
+  if(v&&v.json&&(v.updated||0)>(lib.updated||0)){lib=Object.assign({decks:[],progress:{}},JSON.parse(v.json));render()}
+  else if(lib.decks.length)persist();
+}catch(e){}})();
+
+const allDecks=()=>PREMADE.concat(lib.decks);
+const deckById=id=>allDecks().find(d=>d.id==id);
+const prog=id=>lib.progress[id]||(lib.progress[id]={known:[],best:null});
+
+// ---------- views
+const VIEWS=["explore","library","import","cards","quiz","results"];
+function show(v){
+  for(const x of VIEWS)$("#v-"+x).hidden=x!==v;
+  document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v==v?"page":"false"));
+  if(v!=="quiz")stopTimer();
+  window.scrollTo(0,0);
+}
+function route(){const h=location.hash.slice(1);const v=["explore","library","import"].includes(h)?h:"explore";show(v);render()}
+window.addEventListener("hashchange",route);
+
+function deckHTML(d){
+  const c=SUBJECTS[d.subject]?.c||SUBJECTS.General.c;
+  const p=lib.progress[d.id];const known=p?p.known.length:0;
+  const pct=Math.round(known/d.cards.length*100);
+  return `<article class="deck" style="--c:${c}">
+    <div class="meta"><span class="pill">${esc(d.subject)}</span>${d.grade?`<span>${esc(d.grade)}</span>`:""}<span>${d.cards.length} cards</span>${p&&p.best!=null?`<span>Best ${p.best}%</span>`:""}</div>
+    <h3>${esc(d.title)}</h3>
+    <div class="meter" title="${pct}% mastered"><i style="width:${pct}%"></i></div>
+    <div class="note">${known} of ${d.cards.length} leaves grown</div>
+    <div class="row"><button class="btn sm" data-fc="${esc(d.id)}">Learn</button><button class="btn sm go" data-qz="${esc(d.id)}">Play</button>${d.pre?"":`<button class="btn sm ghost" data-del="${esc(d.id)}" aria-label="Delete ${esc(d.title)}">Delete</button>`}</div>
+  </article>`;
+}
+let filter="All",query="";
+function renderExplore(){
+  const subs=["All",...new Set(allDecks().map(d=>d.subject))];
+  $("#subjChips").innerHTML=subs.map(s=>`<button class="chip" aria-pressed="${s==filter}" data-sub="${esc(s)}">${esc(s)}</button>`).join("");
+  const q=query.toLowerCase();
+  const list=allDecks().filter(d=>(filter=="All"||d.subject==filter)&&(!q||d.title.toLowerCase().includes(q)||d.cards.some(c=>c.q.toLowerCase().includes(q))));
+  $("#exCount").textContent=`${list.length} game${list.length==1?"":"s"}${lib.decks.length?` · ${lib.decks.length} made just for you`:""}`;
+  $("#exGrid").innerHTML=list.length?list.map(deckHTML).join(""):`<div class="empty">No games match “${esc(query)}”. Try another word!</div>`;
+  $("#tTimer").textContent=lib.settings.timer?`Timer: ${lib.settings.timer} seconds`:"Timer: off";
+  $("#tTimer").setAttribute("aria-pressed",String(!!lib.settings.timer));
+  $("#tVoice").textContent=lib.settings.voice?"Read aloud: on":"Read aloud: off";
+  $("#tVoice").setAttribute("aria-pressed",String(lib.settings.voice));
+}
+function renderLibrary(){
+  if(!lib.decks.length){$("#libBody").innerHTML=`<div class="empty"><h3>No uploaded decks yet</h3><p>Upload a quiz file or paste questions and QuizLeaf will sort them into folders here.</p><a class="btn go" href="#import">Upload a quiz</a></div>`;return}
+  const by={};for(const d of lib.decks)(by[d.subject]=by[d.subject]||[]).push(d);
+  $("#libBody").innerHTML=Object.keys(by).sort().map(s=>`<div class="folder" style="--c:${SUBJECTS[s]?.c||"#5a6f62"}"><h3><span class="dot"></span>${esc(s)} <span class="note">${by[s].length} deck${by[s].length==1?"":"s"}</span></h3><div class="grid">${by[s].map(deckHTML).join("")}</div></div>`).join("");
+}
+function render(){
+  renderExplore();renderLibrary();
+  const ids=new Set(allDecks().map(d=>d.id));
+  const n=Object.keys(lib.progress).filter(k=>ids.has(k)).reduce((s,k)=>s+lib.progress[k].known.length,0);
+  $("#leafCount").innerHTML=LEAFSVG.replace("<svg ",'<svg width="18" height="18" ').replace("COL","#2b9348")+`<span>${n} leaves</span>`;
+}
+$("#tTimer").addEventListener("click",()=>{const o=[0,30,60];lib.settings.timer=o[(o.indexOf(lib.settings.timer)+1)%o.length];persist();renderExplore()});
+$("#tVoice").addEventListener("click",()=>{lib.settings.voice=!lib.settings.voice;persist();renderExplore();if(lib.settings.voice)speak("Read aloud is on")});
+document.addEventListener("click",e=>{const b=e.target.closest(".speak");if(!b)return;e.stopPropagation();speak(b.id=="qzSay"?$("#qzQ").textContent:$("#"+b.dataset.say).textContent)},true);
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-fc],[data-qz],[data-del],[data-sub]");if(!b)return;
+  if(b.dataset.sub){filter=b.dataset.sub;renderExplore()}
+  else if(b.dataset.fc)startCards(deckById(b.dataset.fc));
+  else if(b.dataset.qz)startQuiz(deckById(b.dataset.qz));
+  else if(b.dataset.del){
+    if(b.dataset.armed){lib.decks=lib.decks.filter(d=>d.id!=b.dataset.del);delete lib.progress[b.dataset.del];persist();render();toast("Deck deleted")}
+    else{b.dataset.armed="1";b.textContent="Confirm";b.style.borderColor="var(--coral)";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Delete";b.style.borderColor=""}},3000)}
+  }
+});
+$("#sform").addEventListener("submit",e=>e.preventDefault());
+$("#q").addEventListener("input",e=>{query=e.target.value.trim();renderExplore()});
+
+// ---------- demo card
+const demoPool=PREMADE.flatMap(d=>d.cards.map(c=>({...c,t:d.title})));
+function newDemo(){const c=demoPool[Math.floor(Math.random()*demoPool.length)];$("#demoTag").textContent=c.t;$("#demoQ").textContent=c.q;$("#demoA").textContent=c.a}
+newDemo();
+const demo=$("#demo");
+const flipDemo=()=>{if(demo.classList.contains("flip")){demo.classList.remove("flip");setTimeout(newDemo,280)}else demo.classList.add("flip")};
+demo.addEventListener("click",flipDemo);
+demo.addEventListener("keydown",e=>{if(e.key==" "||e.key=="Enter"){e.preventDefault();flipDemo()}});
+
+// ---------- flashcards
+let fc=null;
+function startCards(d,subset){
+  if(!d)return;
+  const cards=subset||d.cards;
+  fc={d,order:cards.map((c,i)=>({c,i:subset?d.cards.indexOf(c):i})),pos:0};
+  $("#fcTitle").textContent=d.title;
+  show("cards");drawCard();
+}
+function drawCard(){
+  const {c,i}=fc.order[fc.pos];
+  $("#fc").classList.remove("flip");
+  $("#fcTag").textContent=lib.progress[fc.d.id]?.known.includes(i)?"Grown leaf ✓":"Question";
+  $("#fcQ").textContent=c.q;
+  setTimeout(()=>{$("#fcA").textContent=c.a},150);
+  if(lib.settings.voice)speak(c.q);
+  $("#fcCount").textContent=`Card ${fc.pos+1} of ${fc.order.length}`;
+  drawVine();
+}
+function drawVine(){
+  const s=$("#vine");const W=s.clientWidth||600,H=s.clientHeight||56;
+  const n=fc.d.cards.length,known=new Set(prog(fc.d.id).known);
+  const y=H/2;let path=`M8 ${y}`;
+  for(let x=8;x<W-8;x+=40)path+=` Q ${x+20} ${y+(x/40%2?8:-8)} ${Math.min(x+40,W-8)} ${y}`;
+  let leaves="";
+  for(let k=0;k<n;k++){
+    const x=12+(W-24)*(k+.5)/n,up=k%2==0,g=known.has(k);
+    const sz=Math.min(14,(W-24)/n*.7);
+    leaves+=`<g transform="translate(${x.toFixed(1)} ${y}) rotate(${up?-40:140})"><path d="M0 0C${sz*.4} ${-sz*.6} ${sz*1.4} ${-sz*.6} ${sz*1.8} 0C${sz*1.4} ${sz*.6} ${sz*.4} ${sz*.6} 0 0z" fill="${g?"var(--leaf)":"none"}" stroke="${g?"var(--leaf)":"var(--line)"}" stroke-width="1.5"/></g>`;
+  }
+  s.innerHTML=`<path d="${path}" fill="none" stroke="var(--deep)" stroke-width="3" stroke-linecap="round" opacity=".7"/>${leaves}`;
+}
+const vineRO=new ResizeObserver(()=>{if(fc&&!$("#v-cards").hidden)drawVine()});vineRO.observe($("#vine"));
+const flipFc=()=>{const on=$("#fc").classList.toggle("flip");if(on&&lib.settings.voice)speak(fc.order[fc.pos].c.a)};
+function mark(ok){
+  const {i}=fc.order[fc.pos];const p=prog(fc.d.id);
+  if(ok&&!p.known.includes(i)){p.known.push(i);celebrate()}
+  if(!ok)p.known=p.known.filter(x=>x!==i);
+  persist();render();
+  if(fc.pos<fc.order.length-1){fc.pos++;drawCard()}
+  else{drawVine();toast(`Round done! ${p.known.length} of ${fc.d.cards.length} leaves grown`);const left=fc.order.filter(o=>!p.known.includes(o.i));if(left.length){fc.order=shuffle(left);fc.pos=0;drawCard()}else{renderExplore();renderLibrary();location.hash=fc.d.pre?"explore":"library";route()}}
+}
+$("#fc").addEventListener("click",flipFc);
+$("#fcYes").addEventListener("click",()=>mark(true));
+$("#fcNo").addEventListener("click",()=>mark(false));
+$("#fcPrev").addEventListener("click",()=>{if(fc.pos>0){fc.pos--;drawCard()}});
+$("#fcShuffle").addEventListener("click",()=>{fc.order=shuffle(fc.order);fc.pos=0;drawCard();toast("Shuffled")});
+$("#fcToQuiz").addEventListener("click",()=>startQuiz(fc.d));
+$("#fcBack").addEventListener("click",()=>{route()});
+
+// ---------- quiz
+let qz=null,timer=null;
+function stopTimer(){clearInterval(timer);timer=null}
+function choicesFor(card,deck){
+  let ch=card.choices&&card.choices.length>=2?card.choices.slice():null;
+  if(!ch){
+    const pool=shuffle([...new Set(deck.cards.map(c=>c.a).filter(a=>a!==card.a))]).slice(0,3);
+    ch=[card.a,...pool];
+  }
+  if(ch.length>4){ch=[card.a,...shuffle(ch.filter(x=>x!==card.a)).slice(0,3)]}
+  return shuffle(ch);
+}
+function startQuiz(d,subset){
+  if(!d)return;
+  const cards=subset||d.cards;
+  if(d.cards.length<2&&!cards.some(c=>c.choices)){toast("Add at least 2 cards to quiz");return}
+  qz={d,cards:shuffle(cards).map(c=>({c,ch:choicesFor(c,d)})),pos:0,pts:0,streak:0,best:0,log:[],subset:!!subset};
+  $("#qzTitle").textContent=d.title;
+  show("quiz");askQ();
+}
+function askQ(){
+  const it=qz.cards[qz.pos];qz.locked=false;
+  $("#qzNum").textContent=`${qz.pos+1} of ${qz.cards.length}`;
+  $("#qzPts").textContent=`★ ${qz.pts}`;
+  $("#qzStreak").textContent=`In a row: ${qz.streak}`;
+  $("#qzQ").textContent=it.c.q;$("#qzFb").textContent="";
+  $("#qzAns").innerHTML=it.ch.map((t,k)=>`<button class="c${k%4}" data-k="${k}"><kbd>${k+1}</kbd><span>${esc(t)}</span></button>`).join("");
+  if(lib.settings.voice)speak(it.c.q+". Is it "+it.ch.join(", or ")+"?");
+  qz.t0=Date.now();stopTimer();
+  const LIMIT=lib.settings.timer;const bar=$("#qzTime");
+  bar.parentElement.hidden=!LIMIT;
+  if(!LIMIT)return;
+  bar.style.width="100%";bar.style.background="var(--leaf)";
+  timer=setInterval(()=>{const left=LIMIT-(Date.now()-qz.t0)/1000;bar.style.width=Math.max(0,left/LIMIT*100)+"%";if(left<6)bar.style.background="var(--sun)";if(left<=0)answer(-1)},200);
+}
+const YAY=["Great job!","You got it!","Super!","Awesome!","Way to go!","You're a star!"];
+const OOPS=["Good try! It's","Almost! The answer is","Nice try! It's"];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function answer(k){
+  if(qz.locked)return;qz.locked=true;stopTimer();
+  const it=qz.cards[qz.pos];const ok=k>=0&&it.ch[k]===it.c.a;
+  let fb;
+  if(ok){qz.streak++;qz.best=Math.max(qz.best,qz.streak);qz.pts++;fb=pick(YAY);celebrate()}
+  else{qz.streak=0;fb=(k<0?"Time's up! It's":pick(OOPS))+" "+it.c.a+"."}
+  $("#qzFb").textContent=fb;
+  if(lib.settings.voice)speak(fb);
+  qz.log.push({c:it.c,ok,pick:k>=0?it.ch[k]:"(no answer)"});
+  document.querySelectorAll("#qzAns button").forEach((b,i)=>{if(it.ch[i]===it.c.a)b.classList.add("right");else b.classList.add("dim")});
+  $("#qzPts").textContent=`★ ${qz.pts}`;$("#qzStreak").textContent=`In a row: ${qz.streak}`;
+  setTimeout(()=>{if($("#v-quiz").hidden)return;qz.pos++;if(qz.pos<qz.cards.length)askQ();else results()},ok?1600:2800);
+}
+$("#qzAns").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(b)answer(+b.dataset.k)});
+$("#qzQuit").addEventListener("click",()=>{stopTimer();route()});
+function results(){
+  const right=qz.log.filter(l=>l.ok).length,pct=Math.round(right/qz.log.length*100);
+  if(!qz.subset){const p=prog(qz.d.id);p.best=Math.max(p.best??0,pct);
+    qz.log.forEach(l=>{const i=qz.d.cards.indexOf(l.c);if(l.ok&&!p.known.includes(i))p.known.push(i)});persist();render()}
+  const stars=pct>=90?3:pct>=60?2:1;
+  const msg=stars==3?"Amazing work!":stars==2?"Great job!":"Good practice! Let's try again.";
+  $("#rsTitle").textContent=msg;
+  $("#rsStars").innerHTML=[1,2,3].map(n=>STAR(n<=stars)).join("");
+  $("#rsPct").textContent=`${right} of ${qz.log.length}`;
+  $("#rsFigs").innerHTML=[[qz.d.title,"game"],[pct+"%","right"],[qz.best,"best in a row"]].map(([b,s])=>`<div><b>${esc(b)}</b><span>${s}</span></div>`).join("");
+  $("#rsList").innerHTML=qz.log.map(l=>`<li><b>${esc(l.c.q)}</b><br>${l.ok?`<span class="ok">✓ ${esc(l.c.a)}</span>`:`<span class="x">You picked ${esc(l.pick)}</span> · the answer is ${esc(l.c.a)}`}</li>`).join("");
+  $("#rsMissed").disabled=right===qz.log.length;
+  show("results");
+  if(stars==3)celebrate();
+  if(lib.settings.voice)speak(msg+" You got "+right+" out of "+qz.log.length+".");
+}
+$("#rsAgain").addEventListener("click",()=>startQuiz(qz.d));
+$("#rsMissed").addEventListener("click",()=>{const missed=qz.log.filter(l=>!l.ok).map(l=>l.c);if(missed.length)startCards(qz.d,missed)});
+$("#rsHome").addEventListener("click",()=>route());
+
+document.addEventListener("keydown",e=>{
+  if(e.target.matches("input,textarea,select"))return;
+  if(!$("#v-cards").hidden){
+    if(e.key==" "){e.preventDefault();flipFc()}
+    else if(e.key=="ArrowRight")mark(true);
+    else if(e.key=="ArrowLeft")mark(false);
+  }else if(!$("#v-quiz").hidden&&/^[1-6]$/.test(e.key)){const k=+e.key-1;if(qz&&k<qz.cards[qz.pos].ch.length)answer(k)}
+});
+
+// ---------- import
+let pending=[];
+const EXAMPLE=`# Human body
+1. Which organ pumps blood around the body?
+A) Lungs
+B) Heart
+C) Liver
+D) Kidney
+Answer: B
+
+2. How many bones are in the adult human body?
+A) 106
+B) 206 *
+C) 306
+D) 186
+
+Q: What is the largest organ of the body?
+A: The skin
+
+## French vocabulary
+bonjour - hello
+merci - thank you
+chat - cat
+pomme - apple
+au revoir - goodbye
+
+## US history
+Year the Declaration of Independence was signed: 1776
+First president of the United States: George Washington
+Purchase that doubled US territory in 1803: Louisiana Purchase`;
+function addParsed(text,name){
+  const {decks,report}=parseText(text,name);
+  const org=organize(decks).map(d=>({...d,id:uid(),from:name,format:report.format}));
+  pending.push(...org);
+  return {n:org.length,cards:org.reduce((s,d)=>s+d.cards.length,0),skipped:report.skipped};
+}
+function renderPending(msg){
+  const subs=Object.keys(SUBJECTS);
+  $("#saveRow").hidden=!pending.length;
+  if(!pending.length){$("#prevBody").innerHTML=(msg?`<div class="msg">${esc(msg)}</div>`:"")+`<div class="empty">Nothing sorted yet. Your decks will appear here before you save them.</div>`;return}
+  $("#prevBody").innerHTML=(msg?`<div class="msg">${esc(msg)}</div>`:"")+pending.map((d,n)=>`<div class="prev" style="--c:${SUBJECTS[d.subject].c}">
+    <div class="ph"><input class="t" data-n="${n}" value="${esc(d.title)}" aria-label="Deck title">
+    <select data-s="${n}" aria-label="Folder">${subs.map(s=>`<option${s==d.subject?" selected":""}>${s}</option>`).join("")}</select>
+    <button class="btn sm ghost" data-rm="${n}">Remove</button></div>
+    <div class="note" style="margin-top:6px"><span class="pill">${esc(d.subject)}</span> ${d.cards.length} cards · ${d.cards.filter(c=>c.choices).length} multiple choice · from ${esc(d.from)}</div>
+    <ol>${d.cards.slice(0,40).map(c=>`<li><b>${esc(c.q)}</b> <small>→ ${esc(c.a)}${c.choices?` (${c.choices.length} choices)`:""}</small></li>`).join("")}${d.cards.length>40?`<li class="note">…and ${d.cards.length-40} more</li>`:""}</ol>
+  </div>`).join("");
+}
+$("#prevBody").addEventListener("input",e=>{const n=e.target.dataset.n;if(n!=null)pending[n].title=e.target.value});
+$("#prevBody").addEventListener("change",e=>{const n=e.target.dataset.s;if(n!=null){pending[n].subject=e.target.value;renderPending()}});
+$("#prevBody").addEventListener("click",e=>{const n=e.target.dataset.rm;if(n!=null){pending.splice(+n,1);renderPending()}});
+function summary(r){return r.n?`Sorted ${r.cards} card${r.cards==1?"":"s"} into ${r.n} deck${r.n==1?"":"s"}${r.skipped?` · ${r.skipped} line${r.skipped==1?"":"s"} skipped`:""}.`:"Couldn't find any questions in that. Check the formats list below."}
+$("#parseBtn").addEventListener("click",()=>{
+  const t=$("#paste").value;if(!t.trim()){toast("Paste some questions first");return}
+  const r=addParsed(t,"Pasted set");renderPending(summary(r));if(r.n)$("#paste").value="";
+});
+$("#exBtn").addEventListener("click",()=>{$("#paste").value=EXAMPLE;$("#paste").focus()});
+async function readFiles(files){
+  let tot={n:0,cards:0,skipped:0};
+  for(const f of files){
+    if(f.size>2e6){toast(f.name+" is over 2 MB, skipped");continue}
+    try{const r=addParsed(await f.text(),f.name);tot.n+=r.n;tot.cards+=r.cards;tot.skipped+=r.skipped}catch(e){toast("Couldn't read "+f.name)}
+  }
+  renderPending(summary(tot));
+}
+$("#file").addEventListener("change",e=>{readFiles([...e.target.files]);e.target.value=""});
+const drop=$("#drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>readFiles([...e.dataTransfer.files]));
+$("#saveBtn").addEventListener("click",()=>{
+  const n=pending.length;
+  lib.decks.push(...pending.map(d=>({id:d.id,title:d.title.trim()||"Untitled",subject:d.subject,cards:d.cards,added:Date.now()})));
+  pending=[];persist();renderPending();render();
+  toast(`Saved ${n} deck${n==1?"":"s"} to My leaves`);location.hash="library";
+});
+$("#clearBtn").addEventListener("click",()=>{pending=[];renderPending()});
+
+route();
+}
+</script>
+</body>
+</html>
